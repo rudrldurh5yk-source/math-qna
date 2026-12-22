@@ -225,9 +225,14 @@ if (ownResult.files.length > 0) {
       ? "\nPASS: 본인 사진 직접 열람 성공"
       : "\n확인 필요: 본인 사진 직접 열람 실패";
 
-  const otherFileId = prompt(
-    "다른 테스트 학생의 사진 파일 ID를 입력하세요."
-  );
+ const otherFileId = window.prompt(
+  "다른 테스트 학생의 사진 파일 ID를 입력하세요."
+);
+
+if (!otherFileId) {
+  $("result").textContent +=
+    "\n사진 ID 미입력: 직접 열람 테스트 미실시";
+}
 
   if (otherFileId && otherFileId.trim()) {
     const otherRead = await testImageRead(
