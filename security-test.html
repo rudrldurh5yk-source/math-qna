@@ -15,6 +15,13 @@
 <button id="logout" disabled>로그아웃</button>
 <button id="test" disabled>접근 권한 테스트</button>
 
+<p>
+  <label for="otherFileId">다른 테스트 학생의 사진 파일 ID:</label>
+  <input id="otherFileId" type="text"
+         placeholder="사진 파일 ID 입력"
+         style="width: 400px;">
+</p>
+
 <pre id="result"></pre>
 
 <script type="module">
@@ -225,10 +232,7 @@ if (ownResult.files.length > 0) {
       ? "\nPASS: 본인 사진 직접 열람 성공"
       : "\n확인 필요: 본인 사진 직접 열람 실패";
 
- const otherFileId = window.prompt(
-  "다른 테스트 학생의 사진 파일 ID를 입력하세요."
-);
-
+const otherFileId = $("otherFileId").value.trim();
 if (!otherFileId) {
   $("result").textContent +=
     "\n사진 ID 미입력: 직접 열람 테스트 미실시";
