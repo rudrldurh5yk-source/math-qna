@@ -65,6 +65,37 @@ try {
   const adminUid = "2mnawaK4Ztal9ibPAu26dK4kJOg1";
   const studentA = "7ZQeUFBMfiZ4TtoK1zt5L03N0b83";
   const questionA = "M5YLsbWpuqzh1QJFkjJ9";
+  const apiMatch = source.match(
+  /const\s+API\s*=\s*['"]([^'"]+)['"]/
+);
+
+if (!apiMatch) {
+  throw Error("API 주소 확인 실패");
+}
+
+const API = apiMatch[1];
+
+async function testImageList(user, questionId) {
+  const response = await fetch(API, {
+    method: "POST",
+    headers: {
+      "Content-Type": "text/plain;charset=UTF-8"
+    },
+    body: JSON.stringify({
+      action: "listImages",
+      questionId: questionId,
+      idToken: await user.getIdToken()
+    }),
+    credentials: "omit",
+    redirect: "follow"
+  });
+
+  if (!response.ok) {
+    throw Error("HTTP 오류: " + response.status);
+  }
+
+  return await response.json();
+}
 
   onAuthStateChanged(auth, user => {
     $("account").textContent = user
@@ -132,7 +163,58 @@ try {
           ? "PASS: 다른 학생의 질문 접근 차단 성공"
           : "확인 불가: " + e.code;
       }
+try {
+  const {
+    collection, query, where, getDocsFromServer
+  } = await import(
+    "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js"
+  );
 
+  const ownQuestions = await getDocsFromServer(
+    query(
+      collection(db, "questions"),
+      where("uid", "==", user.uid)
+    )
+  );
+
+  if (ownQuestions.empty) {
+    $("result").textContent +=
+      "\n확인 불가: 본인 질문이 없습니다.";
+  } else {
+    const ownId = ownQuestions.docs[0].id;
+
+    const ownResult = await testImageList(user, ownId);
+
+    if (ownResult.success === true &&
+        Array.isArray(ownResult.files)) {
+
+      $("result").textContent +=
+        "\nPASS: 본인 사진 목록 접근 성공";
+
+      const otherResult =
+        await testImageList(user, questionA);
+
+      if (otherResult.success === false) {
+        $("result").textContent +=
+          "\n다른 학생 사진 목록 요청 거부: 원인 추가 확인 필요";
+      } else if (otherResult.success === true) {
+        $("result").textContent +=
+          "\nFAIL: 다른 학생 사진 목록 접근 허용";
+      } else {
+        $("result").textContent +=
+          "\n확인 불가: 예상하지 못한 서버 응답";
+      }
+
+    } else {
+      $("result").textContent +=
+        "\n확인 불가: 본인 사진 목록 접근 실패";
+    }
+  }
+
+} catch (e) {
+  $("result").textContent +=
+    "\n사진 테스트 오류: " + e.message;
+}
     } catch (e) {
       $("result").textContent =
         "테스트 오류: " + e.message;
