@@ -243,19 +243,27 @@ if (!otherFileId) {
       user, questionA, otherFileId.trim()
     );
 
-    $("result").textContent +=
-      otherRead.success === false
-        ? "\n다른 학생 사진 열람 거부: 원인 확인 필요"
-        : "\nFAIL 또는 확인 필요: 다른 학생 사진 열람";
+   $("result").textContent +=
+  otherRead.success === false &&
+  otherRead.code === "QUESTION_ACCESS_DENIED"
+    ? "\nPASS: 다른 학생 사진 열람 차단 성공"
+    : otherRead.success === true
+      ? "\nFAIL: 다른 학생 사진 열람 허용"
+      : "\n확인 필요: " + (otherRead.code || "UNKNOWN");
+
 
     const mixedRead = await testImageRead(
       user, ownId, otherFileId.trim()
     );
 
     $("result").textContent +=
-      mixedRead.success === false
-        ? "\n다른 학생 사진 ID 우회 요청 거부: 원인 확인 필요"
-        : "\nFAIL 또는 확인 필요: 사진 ID 우회 요청";
+  mixedRead.success === false &&
+  mixedRead.code === "IMAGE_ACCESS_DENIED"
+    ? "\nPASS: 다른 학생 사진 ID 우회 요청 차단 성공"
+    : mixedRead.success === true
+      ? "\nFAIL: 다른 학생 사진 ID 우회 요청 허용"
+      : "\n확인 필요: " + (mixedRead.code || "UNKNOWN");
+
   }
 } else {
   $("result").textContent +=
@@ -266,16 +274,18 @@ if (!otherFileId) {
       const otherResult =
         await testImageList(user, questionA);
 
-      if (otherResult.success === false) {
-        $("result").textContent +=
-          "\n다른 학생 사진 목록 요청 거부: 원인 추가 확인 필요";
-      } else if (otherResult.success === true) {
-        $("result").textContent +=
-          "\nFAIL: 다른 학생 사진 목록 접근 허용";
-      } else {
-        $("result").textContent +=
-          "\n확인 불가: 예상하지 못한 서버 응답";
-      }
+     if (otherResult.success === false &&
+    otherResult.code === "QUESTION_ACCESS_DENIED") {
+  $("result").textContent +=
+    "\nPASS: 다른 학생 사진 목록 접근 차단 성공";
+} else if (otherResult.success === true) {
+  $("result").textContent +=
+    "\nFAIL: 다른 학생 사진 목록 접근 허용";
+} else {
+  $("result").textContent +=
+    "\n확인 필요: " + (otherResult.code || "UNKNOWN");
+}
+
 
     } else {
       $("result").textContent +=
