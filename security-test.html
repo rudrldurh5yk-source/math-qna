@@ -15,7 +15,8 @@
 <button id="logout" disabled>로그아웃</button>
 <button id="test" disabled>접근 권한 테스트</button>
 <button id="guestTest" disabled>비로그인 접근 차단 테스트</button>
-<button id="pendingTest" disabled>승인 대기 학생 접근 차단 테스트</button>  
+<button id="pendingTest" disabled>승인 대기 학생 접근 차단 테스트</button> 
+  <button id="uploadTest" disabled>사진 업로드 권한 테스트</button>
 <p>
   <label for="otherFileId">다른 테스트 학생의 사진 파일 ID:</label>
   <input id="otherFileId" type="text"
@@ -138,6 +139,7 @@ async function testImageList(user, questionId) {
     $("test").disabled = !user;
     $("guestTest").disabled = !!user;
     $("pendingTest").disabled = !user;
+    $("uploadTest").disabled = !user;
     $("result").textContent = "";  
   });
 
@@ -154,7 +156,77 @@ async function testImageList(user, questionId) {
   };
 
   $("logout").onclick = () => signOut(auth);
-$("pendingTest").onclick = async () => {
+$("uploadTest").onclick = async () => {
+  const user = auth.currentUser;
+
+  if (!user) {
+    $("result").textContent = "먼저 로그인해주세요.";
+    return;
+  }
+
+  $("uploadTest").disabled = true;
+  $("result").textContent = "사진 업로드 권한 테스트 중...";
+
+  try {
+    const ownId = "YXwNFdF05z7nZDPKMtZk";
+    const idToken = await user.getIdToken();
+
+    const tests = [
+      {
+        label: "다른 학생 질문에 문제 사진 등록",
+        action: "uploadQuestionImage",
+        questionId: questionA,
+        expected: "QUESTION_ACCESS_DENIED"
+      },
+      {
+        label: "본인 질문에 교사용 풀이 등록",
+        action: "uploadAnswerImage",
+        questionId: ownId,
+        expected: "ADMIN_REQUIRED"
+      }
+    ];
+
+    $("result").textContent = "";
+
+    for (const test of tests) {
+      const response = await fetch(API, {
+        method: "POST",
+        headers: {
+          "Content-Type": "text/plain;charset=UTF-8"
+        },
+        body: JSON.stringify({
+          action: test.action,
+          questionId: test.questionId,
+          idToken: idToken,
+          base64: "INVALID_TEST_IMAGE"
+        }),
+        credentials: "omit",
+        redirect: "follow"
+      });
+
+      if (!response.ok) {
+        throw Error("HTTP 오류: " + response.status);
+      }
+
+      const result = await response.json();
+
+      $("result").textContent +=
+        result.success === false &&
+        result.code === test.expected
+          ? "\nPASS: " + test.label + " 차단 성공"
+          : result.success === true
+          ? "\nFAIL: " + test.label + " 허용"
+          : "\n확인 필요: " + test.label +
+            " / " + (result.code || "UNKNOWN");
+    }
+  } catch (e) {
+    $("result").textContent +=
+      "\n확인 필요: " + e.message;
+  } finally {
+    $("uploadTest").disabled = !auth.currentUser;
+  }
+};
+  $("pendingTest").onclick = async () => {
   const user = auth.currentUser;
 
   if (!user) {
